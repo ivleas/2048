@@ -1,0 +1,312 @@
+/* ===== Игровое поле ===== */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.tile {
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+  line-height: 1.2;
+  font-family: var(--font-heading);
+  letter-spacing: -0.04em;
+}
+
+.tile--empty {
+  background: color-mix(in srgb, var(--surface-solid) 45%, transparent);
+  border-style: dashed;
+  border-color: var(--border);
+}
+
+.tile--2 { background: linear-gradient(135deg, #fff5fa 0%, #ffeaf3 100%); color: #7a6a8a; box-shadow: 0 3px 8px rgba(255, 234, 243, 0.6); }
+.tile--4 { background: linear-gradient(135deg, #e3f4ff 0%, #d2edff 100%); color: #5a6a8a; box-shadow: 0 3px 9px rgba(210, 237, 255, 0.7); }
+.tile--8 { background: linear-gradient(135deg, #e0fbec 0%, #cff8e0 100%); color: #4a7a62; box-shadow: 0 4px 10px rgba(207, 248, 224, 0.7); }
+.tile--16 { background: linear-gradient(135deg, #fff6d6 0%, #ffefbd 100%); color: #8a7a3a; box-shadow: 0 4px 11px rgba(255, 239, 189, 0.8); }
+.tile--32 { background: linear-gradient(135deg, #ffe3c2 0%, #ffd6a8 100%); color: #8a6a3a; box-shadow: 0 4px 12px rgba(255, 214, 168, 0.8); }
+.tile--64 { background: linear-gradient(135deg, #ffb1a8 0%, #ff9d92 100%); color: #ffffff; box-shadow: 0 5px 14px rgba(255, 157, 146, 0.85); }
+.tile--128 { background: linear-gradient(135deg, #ff8fc0 0%, #ff7ab3 100%); color: #ffffff; box-shadow: 0 5px 16px rgba(255, 122, 179, 0.85); }
+.tile--256 { background: linear-gradient(135deg, #ff6ec7 0%, #ff54bb 100%); color: #ffffff; box-shadow: 0 6px 18px rgba(255, 84, 187, 0.9); }
+.tile--512 { background: linear-gradient(135deg, #b07cf0 0%, #9d64ec 100%); color: #ffffff; box-shadow: 0 6px 20px rgba(157, 100, 236, 0.9); }
+.tile--1024 { background: linear-gradient(135deg, #6ea8ff 0%, #5293ff 100%); color: #ffffff; box-shadow: 0 7px 22px rgba(82, 147, 255, 0.95); }
+.tile--2048 { background: linear-gradient(135deg, #ffd700 0%, #ffdf33 100%); color: #ffffff; box-shadow: 0 0 25px rgba(255, 215, 0, 1), 0 7px 24px rgba(255, 215, 0, 0.9); animation: bounce 1s ease-in-out infinite; }
+.tile--big { background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%); color: #ffffff; box-shadow: 0 0 25px rgba(255, 215, 0, 1), 0 7px 24px rgba(255, 140, 0, 0.9); animation: bounce 1s ease-in-out infinite; }
+
+@keyframes bounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+/* ===== Игровая область ===== */
+
+.game-layout {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  justify-content: center;
+  width: min(1100px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+.game-layout__panel {
+  flex-shrink: 0;
+  width: 260px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+.game-layout__area {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+  padding: 25px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+.game-layout__storage-warning {
+  position: absolute;
+  bottom: -40px;
+  left: 0;
+  right: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.game-layout__no-moves {
+  margin: 16px auto 0;
+  color: var(--danger);
+  text-align: center;
+  width: min(1100px, calc(100% - 40px));
+}
+
+.game-layout__back {
+  display: block;
+  margin: 16px auto 0;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .game-layout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .game-layout__panel {
+    width: 100%;
+  }
+}
+
+/* ===== Оверлей окончания партии ===== */
+
+.game-over-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 16px;
+  z-index: 10;
+  background: color-mix(in srgb, var(--page-bg) 88%, transparent);
+}
+
+.game-over-message {
+  text-align: center;
+  padding: 30px;
+  border-radius: 20px;
+  border: 3px solid var(--border);
+  background: var(--surface-solid);
+}
+
+.game-over-message h2 {
+  margin: 0 0 15px;
+  font-size: 28px;
+  color: var(--accent);
+}
+
+.game-over-message p {
+  margin: 0 0 25px;
+  font-size: 18px;
+  color: var(--text-primary);
+}
+
+.game-over-message .new-game-btn + .new-game-btn {
+  margin-top: 12px;
+}
+
+/* ===== Score Panel ===== */
+
+.score-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.score-panel__cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.score-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 112px;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+}
+
+.score-card--record {
+  background: linear-gradient(135deg, var(--surface-solid), var(--accent-soft));
+}
+
+.score-card__label {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.score-card__value {
+  display: block;
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+}
+
+.score-card__icon {
+  position: absolute;
+  top: 17px;
+  right: 19px;
+  color: var(--accent);
+  font-size: 23px;
+}
+
+.score-panel__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.score-panel__actions button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-body);
+  width: 100%;
+}
+
+.score-panel__actions button:first-of-type {
+  color: var(--text-primary);
+  background: var(--accent-soft);
+}
+
+.score-panel__actions button:first-of-type:hover {
+  transform: translateY(-2px);
+  background: #f5d4e3;
+}
+
+.score-panel__actions button:last-of-type {
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  font-weight: 800;
+}
+
+.score-panel__actions button:last-of-type:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(204, 82, 127, 0.3);
+}
+
+.score-panel__actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.score-panel__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .score-panel__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .score-card {
+    min-height: 95px;
+    padding: 13px;
+  }
+
+  .score-card__value {
+    font-size: 27px;
+  }
+
+  .score-panel__actions {
+    flex-direction: row;
+  }
+
+  .score-panel__actions button {
+    padding: 10px 6px;
+    font-size: 11px;
+  }
+
+  .score-panel__hint {
+    display: none;
+  }
+}
