@@ -80,6 +80,7 @@ packages/ui-library/
 │   ├── button/
 │   │   ├── Button.tsx
 │   │   └── Button.test.tsx
+│   ├── fontSize.ts
 │   ├── GameBoard.tsx
 │   ├── GameBoard.test.tsx
 │   ├── ScorePanel.tsx
@@ -95,8 +96,8 @@ packages/ui-library/
 - `Button` — универсальная кнопка с пропсами `label`, `onClick`, `disabled`, `variant` (primary/secondary), `size` (small/medium/large)
 - `GameBoard` — игровое поле 4×4. Принимает `grid: number[][]`, рендерит плитки с классами `tile--{value}`. Динамически подбирает размер шрифта в зависимости от количества цифр.
 - `ScorePanel` — панель счёта и рекорда с кнопками «Отменить ход» и «Новая игра»
+- `fontSize` — чистая функция, возвращающая CSS-значение clamp(...) для размера шрифта плитки в зависимости от количества цифр в числе. Вынесена в отдельный модуль, чтобы не нарушать правило ESLint react-refresh/only-export-components, запрещающее экспорт не-компонентов из файлов с React-компонентами.
 
-## Используемые библиотеки
 
 ## Используемые библиотеки
 
@@ -129,9 +130,6 @@ packages/ui-library/
 | @types/react | ^19.3.0 | Типы React |
 | @types/react-dom | ^19.3.0 | Типы ReactDOM |
 
-> Точные версии указаны в `package.json` каждого пакета. В таблице приведены мажорные/минорные версии.
-
-> Точные минорные версии указаны в `package.json` каждого пакета. В таблице приведены мажорные версии.
 
 ## Использование библиотеки компонентов
 
