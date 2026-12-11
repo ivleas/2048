@@ -1,6 +1,5 @@
 export type {
   Board,
-  CellValue,
   Direction,
   GameStatus,
   GameState,

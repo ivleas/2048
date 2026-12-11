@@ -32,6 +32,19 @@
   letter-spacing: -0.04em;
 }
 
+@keyframes tile-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.board--moving .tile:not(.tile--empty) {
+  animation: tile-bounce 150ms ease;
+}
+
 .tile--empty {
   background: color-mix(in srgb, var(--surface-solid) 45%, transparent);
   border-style: dashed;
@@ -51,9 +64,77 @@
 .tile--2048 { background: linear-gradient(135deg, #ffd700 0%, #ffdf33 100%); color: #ffffff; box-shadow: 0 0 25px rgba(255, 215, 0, 1), 0 7px 24px rgba(255, 215, 0, 0.9); animation: bounce 1s ease-in-out infinite; }
 .tile--big { background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%); color: #ffffff; box-shadow: 0 0 25px rgba(255, 215, 0, 1), 0 7px 24px rgba(255, 140, 0, 0.9); animation: bounce 1s ease-in-out infinite; }
 
-@keyframes bounce {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+/* ===== Анимации плиток ===== */
+
+@keyframes tile-appear {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tile-merge {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tile--new {
+  animation: tile-appear 200ms ease-out;
+}
+
+.tile--merged {
+  animation: tile-merge 200ms ease-out;
+  z-index: 2;
+}
+
+@keyframes tile-merge {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.2);
+    filter: brightness(1.4);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+    box-shadow: none;
+  }
+}
+
+.tile--merged {
+  animation: tile-merge 200ms ease-out;
+  z-index: 2;
+}
+
+/* Анимация подпрыгивания плиток при ходе */
+@keyframes tile-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.board--moving .tile:not(.tile--empty) {
+  animation: tile-bounce 150ms ease;
 }
 
 /* ===== Игровая область ===== */
@@ -309,4 +390,75 @@
   .score-panel__hint {
     display: none;
   }
+}
+
+/* оверлеи победы/поражения */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 244, 247, 0.85);
+  backdrop-filter: blur(6px);
+  border-radius: 18px;
+  z-index: 10;
+}
+
+.overlay__message {
+  text-align: center;
+  padding: 32px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  box-shadow: 0 8px 32px rgba(228, 119, 157, 0.2);
+}
+
+.overlay__message h2 {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-size: 28px;
+}
+
+.overlay__message p {
+  margin: 0 0 20px;
+  color: var(--text-secondary);
+  font-size: 18px;
+}
+
+.overlay__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.overlay-btn {
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.overlay-btn:hover {
+  transform: translateY(-2px);
+}
+
+.overlay-btn--primary {
+  border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #fff;
+  font-weight: 800;
+}
+
+.overlay-btn--primary:hover {
+  box-shadow: 0 6px 20px rgba(204, 82, 127, 0.3);
+}
+
+.overlay-btn--secondary {
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--text-primary);
 }

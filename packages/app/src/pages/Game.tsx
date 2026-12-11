@@ -32,22 +32,18 @@ export const Game: React.FC = () => {
   const navigate = useNavigate()
 
   const [savedState] = useState<GameState | null>(loadGameState)
-
   const savedWon = savedState !== null && hasWinningTile(savedState.board)
 
   const [grid, setGrid] = useState<Board>(() => savedState?.board ?? createInitialBoard())
-
   const [score, setScore] = useState<number>(() => savedState?.score ?? 0)
-
   const [highScore, setHighScore] = useState<number>(() => loadBestScore())
-
   const [gameOver, setGameOver] = useState<boolean>(
     () => savedState !== null && !savedWon && !canMove(savedState.board)
   )
-
   const [hasWon, setHasWon] = useState<boolean>(savedWon)
-
   const [showWin, setShowWin] = useState<boolean>(false)
+  const [mergedPositions, setMergedPositions] = useState<Set<string>>(new Set())
+  const [history] = useState<HistoryStack>(() => new HistoryStack())
 
   const [storageWarning, setStorageWarning] = useState<boolean>(() => {
     try {
@@ -60,11 +56,25 @@ export const Game: React.FC = () => {
     }
   })
 
-  const [history] = useState<HistoryStack>(() => new HistoryStack())
+  // флаг: партия завершена (победа/поражение), но ещё не записана в историю
+  const pendingRecordRef = useRef<{ score: number; won: boolean } | null>(null)
 
-  const recordSavedRef = useRef<boolean>(false)
+  const savePendingRecord = useCallback((): void => {
+    const pending = pendingRecordRef.current
+
+    if (pending === null) return
+    saveGameRecord({
+      id: Date.now().toString(),
+      score: pending.score,
+      date: new Date().toISOString(),
+      won: pending.won
+    })
+    pendingRecordRef.current = null
+  }, [])
 
   const handleNewGame = useCallback((): void => {
+    // записываем результат предыдущей партии, если она была завершена
+    savePendingRecord()
     history.clear()
     setGrid(createInitialBoard())
     setScore(0)
@@ -72,29 +82,28 @@ export const Game: React.FC = () => {
     setHasWon(false)
     setShowWin(false)
     setStorageWarning(false)
-    recordSavedRef.current = false
+    setMergedPositions(new Set())
+    pendingRecordRef.current = null
     clearGameState()
-  }, [history])
+  }, [history, savePendingRecord])
 
   const handleContinue = useCallback((): void => {
     setShowWin(false)
-    recordSavedRef.current = false
+    // сбрасываем pending — игрок решил продолжить, запись произойдёт при новой игре с финальным счётом
+    pendingRecordRef.current = null
   }, [])
 
   const handleUndo = useCallback((): void => {
-    if (gameOver || showWin) {
-      return
-    }
+    if (gameOver || showWin) return
     const snapshot = history.pop()
 
-    if (snapshot === undefined) {
-      return
-    }
+    if (snapshot === undefined) return
 
     setGrid(snapshot.board)
     setScore(snapshot.score)
     setShowWin(false)
     setHasWon(hasWinningTile(snapshot.board))
+    setMergedPositions(new Set())
 
     const saved = saveGameState({
       board: snapshot.board,
@@ -108,54 +117,43 @@ export const Game: React.FC = () => {
 
   const handleMove = useCallback(
     (direction: Direction): void => {
-      if (gameOver || showWin) {
-        return
-      }
+      if (gameOver || showWin) return
 
       const result = move(grid, direction)
 
-      if (!result.moved) {
-        return
-      }
+      if (!result.moved) return
 
       history.push({ board: grid, score })
 
       const gridWithNewTile = addRandomTile(result.newBoard)
       const newScore = score + result.scoreGained
       const newHighScore = Math.max(highScore, newScore)
-      const wonNow = !hasWon && checkStatus(gridWithNewTile) === 'won'
-      const lostNow = !canMove(gridWithNewTile)
-      const status: GameStatus = wonNow ? 'won' : lostNow ? 'lost' : 'playing'
+      const status: GameStatus = checkStatus(gridWithNewTile)
+      const wonNow = status === 'won'
+      const lostNow = status === 'lost'
 
       setGrid(gridWithNewTile)
       setScore(newScore)
       setHighScore(newHighScore)
 
+      // анимация слияния
+      if (result.mergedPositions.size > 0) {
+        setMergedPositions(result.mergedPositions)
+        setTimeout(() => setMergedPositions(new Set()), 200)
+      }
+
       if (newScore > highScore) {
         saveBestScore(newHighScore)
       }
 
-      if (wonNow && !recordSavedRef.current) {
+      // помечаем партию как завершённую, но НЕ записываем сразу
+      if (wonNow && !hasWon) {
         setHasWon(true)
         setShowWin(true)
-        saveGameRecord({
-          id: Date.now().toString(),
-          score: newScore,
-          date: new Date().toISOString(),
-          won: true
-        })
-        recordSavedRef.current = true
-      }
-
-      if (lostNow && !wonNow && !recordSavedRef.current) {
+        pendingRecordRef.current = { score: newScore, won: true }
+      } else if (lostNow) {
         setGameOver(true)
-        saveGameRecord({
-          id: Date.now().toString(),
-          score: newScore,
-          date: new Date().toISOString(),
-          won: false
-        })
-        recordSavedRef.current = true
+        pendingRecordRef.current = { score: newScore, won: false }
       }
 
       const saved = saveGameState({
@@ -179,16 +177,10 @@ export const Game: React.FC = () => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault()
       }
-
-      if (e.key === 'ArrowLeft') {
-        handleMove('left')
-      } else if (e.key === 'ArrowRight') {
-        handleMove('right')
-      } else if (e.key === 'ArrowUp') {
-        handleMove('up')
-      } else if (e.key === 'ArrowDown') {
-        handleMove('down')
-      }
+      if (e.key === 'ArrowLeft') handleMove('left')
+      else if (e.key === 'ArrowRight') handleMove('right')
+      else if (e.key === 'ArrowUp') handleMove('up')
+      else if (e.key === 'ArrowDown') handleMove('down')
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -202,7 +194,7 @@ export const Game: React.FC = () => {
     <div className="page">
       <header className="page-header">
         <h1 className="pastel-title">Игра</h1>
-        <p className="subtitle">Собирай плитки и двигайся к 2048</p>
+        <p className="subtitle">Собирай плитки и двигайся к {WINNING_TILE}</p>
       </header>
 
       <div className="game-layout">
@@ -217,36 +209,14 @@ export const Game: React.FC = () => {
         </div>
 
         <div className="game-layout__area">
-          <GameBoard grid={grid} />
+          <GameBoard grid={grid} mergedPositions={mergedPositions} />
 
           {gameOver && (
-            <div className="game-over-overlay">
-              <div className="game-over-message">
+            <div className="overlay">
+              <div className="overlay__message">
                 <h2>Вы проиграли! 😿</h2>
                 <p>Счёт: {score}</p>
-                <button
-                  onClick={handleNewGame}
-                  style={{
-                    padding: '12px 24px',
-                    border: 'none',
-                    borderRadius: '12px',
-                    background: 'linear-gradient(135deg, var(--accent), var(--accent-strong))',
-                    color: '#fff',
-                    fontSize: '16px',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-body)',
-                    transition: 'all 0.2s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-2px)'
-                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(204, 82, 127, 0.3)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)'
-                    e.currentTarget.style.boxShadow = 'none'
-                  }}
-                >
+                <button className="overlay-btn overlay-btn--primary" onClick={handleNewGame}>
                   Новая игра
                 </button>
               </div>
@@ -254,59 +224,17 @@ export const Game: React.FC = () => {
           )}
 
           {showWin && !gameOver && (
-            <div className="game-over-overlay">
-              <div className="game-over-message">
+            <div className="overlay">
+              <div className="overlay__message">
                 <h2>Вы победили! 🎉</h2>
                 <p>Счёт: {score}</p>
-                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <div className="overlay__actions">
                   {hasMoves && (
-                    <button
-                      onClick={handleContinue}
-                      style={{
-                        padding: '12px 24px',
-                        border: '1px solid var(--border)',
-                        borderRadius: '12px',
-                        background: 'var(--accent-soft)',
-                        color: 'var(--text-primary)',
-                        fontSize: '16px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        fontFamily: 'var(--font-body)',
-                        transition: 'all 0.2s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-2px)'
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(0)'
-                      }}
-                    >
+                    <button className="overlay-btn overlay-btn--secondary" onClick={handleContinue}>
                       Продолжить
                     </button>
                   )}
-                  <button
-                    onClick={handleNewGame}
-                    style={{
-                      padding: '12px 24px',
-                      border: 'none',
-                      borderRadius: '12px',
-                      background: 'linear-gradient(135deg, var(--accent), var(--accent-strong))',
-                      color: '#fff',
-                      fontSize: '16px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-body)',
-                      transition: 'all 0.2s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-2px)'
-                      e.currentTarget.style.boxShadow = '0 6px 20px rgba(204, 82, 127, 0.3)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)'
-                      e.currentTarget.style.boxShadow = 'none'
-                    }}
-                  >
+                  <button className="overlay-btn overlay-btn--primary" onClick={handleNewGame}>
                     Новая игра
                   </button>
                 </div>
@@ -323,15 +251,10 @@ export const Game: React.FC = () => {
       </div>
 
       {!hasMoves && !gameOver && !showWin && (
-        <p className="game-layout__no-moves">
-          Нет доступных ходов!
-        </p>
+        <p className="game-layout__no-moves">Нет доступных ходов!</p>
       )}
 
-      <button
-        onClick={handleBack}
-        className="btn btn--secondary btn--medium game-layout__back"
-      >
+      <button onClick={handleBack} className="btn btn--secondary btn--medium game-layout__back">
         На главную
       </button>
     </div>

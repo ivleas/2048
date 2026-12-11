@@ -1,10 +1,7 @@
-export type CellValue = number
-
-export type Board = CellValue[][]
-
 export type Direction = 'up' | 'down' | 'left' | 'right'
-
 export type GameStatus = 'playing' | 'won' | 'lost'
+
+export type Board = number[][]
 
 export interface GameState {
   board: Board
@@ -24,3 +21,5 @@ export interface HistorySnapshot {
   board: Board
   score: number
 }
+
+export const WINNING_TILE = 2048
