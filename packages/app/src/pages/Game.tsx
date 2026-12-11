@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 
 import { GameBoard, ScorePanel } from '@my-app/ui-library'
 import { useNavigate } from 'react-router-dom'
@@ -56,25 +56,22 @@ export const Game: React.FC = () => {
     }
   })
 
-  // флаг: партия завершена (победа/поражение), но ещё не записана в историю
-  const pendingRecordRef = useRef<{ score: number; won: boolean } | null>(null)
-
-  const savePendingRecord = useCallback((): void => {
-    const pending = pendingRecordRef.current
-
-    if (pending === null) return
+  /**
+   * записывает результат партии в историю сразу.
+   * вызывается при победе (достижении 2048) или поражении (отсутствии ходов).
+   * если игрок продолжает игру после победы и потом проигрывает,
+   * в историю добавляется вторая запись с финальным счётом.
+   */
+  const saveRecord = useCallback((finalScore: number, won: boolean): void => {
     saveGameRecord({
       id: Date.now().toString(),
-      score: pending.score,
+      score: finalScore,
       date: new Date().toISOString(),
-      won: pending.won
+      won
     })
-    pendingRecordRef.current = null
   }, [])
 
   const handleNewGame = useCallback((): void => {
-    // записываем результат предыдущей партии, если она была завершена
-    savePendingRecord()
     history.clear()
     setGrid(createInitialBoard())
     setScore(0)
@@ -83,14 +80,11 @@ export const Game: React.FC = () => {
     setShowWin(false)
     setStorageWarning(false)
     setMergedPositions(new Set())
-    pendingRecordRef.current = null
     clearGameState()
-  }, [history, savePendingRecord])
+  }, [history])
 
   const handleContinue = useCallback((): void => {
     setShowWin(false)
-    // сбрасываем pending — игрок решил продолжить, запись произойдёт при новой игре с финальным счётом
-    pendingRecordRef.current = null
   }, [])
 
   const handleUndo = useCallback((): void => {
@@ -146,14 +140,15 @@ export const Game: React.FC = () => {
         saveBestScore(newHighScore)
       }
 
-      // помечаем партию как завершённую, но НЕ записываем сразу
+      // при первой победе сразу записываем результат в историю
       if (wonNow && !hasWon) {
         setHasWon(true)
         setShowWin(true)
-        pendingRecordRef.current = { score: newScore, won: true }
+        saveRecord(newScore, true)
       } else if (lostNow) {
+        // при поражении (включая продолжение после победы) записываем поражение
         setGameOver(true)
-        pendingRecordRef.current = { score: newScore, won: false }
+        saveRecord(newScore, false)
       }
 
       const saved = saveGameState({
@@ -165,7 +160,7 @@ export const Game: React.FC = () => {
 
       setStorageWarning(!saved)
     },
-    [grid, score, highScore, gameOver, hasWon, showWin, history]
+    [grid, score, highScore, gameOver, hasWon, showWin, history, saveRecord]
   )
 
   const handleBack = useCallback((): void => {
