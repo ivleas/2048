@@ -77,6 +77,7 @@ npm run lint:fix
 │       │   │   ├── HistoryStack.ts      # Стек для отмены ходов
 │       │   │   ├── HistoryStack.test.ts
 │       │   │   ├── StorageService.ts    # Работа с LocalStorage
+│       │   │   ├── StorageService.test.ts
 │       │   │   └── index.ts
 │       │   ├── pages/
 │       │   │   ├── theme/               # Логика переключения тем
