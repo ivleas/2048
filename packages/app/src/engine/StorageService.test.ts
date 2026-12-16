@@ -125,6 +125,13 @@ describe('loadHistory', () => {
     localStorage.setItem('2048-history', JSON.stringify({ id: '1', score: 100 }))
     expect(loadHistory()).toEqual([])
   })
+  
+  it('возвращает пустой массив, если элемент — примитив или null', () => {
+    const badHistory = [42, 'oops', null, true]
+
+    localStorage.setItem('2048-history', JSON.stringify(badHistory))
+    expect(loadHistory()).toEqual([])
+  })
 })
 
 // ==========================================================
