@@ -100,7 +100,6 @@ export function saveGameState(state: GameState): boolean {
   }
 }
 
-// исправлено: используем loadHistory() с type guard вместо сырого JSON.parse
 export function saveGameRecord(record: GameRecord): void {
   try {
     const history = loadHistory()
